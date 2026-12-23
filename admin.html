@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-
 <body>
 
   <header class="navbar">
@@ -20,7 +19,6 @@
   <main style="width:100%;max-width:850px;margin:40px auto;padding:20px;">
 
     <h1>Administration MP2.0</h1>
-
     <p id="status">Vérification de la connexion...</p>
 
     <button id="login" hidden>Se connecter avec Google</button>
@@ -29,7 +27,6 @@
     <section id="admin" hidden style="margin-top:30px;">
 
       <h2>Ajouter une vidéo</h2>
-
       <p style="margin:15px 0 25px;">
         Ajoute une vidéo à ton catalogue ou enregistre-la comme brouillon.
       </p>
@@ -37,47 +34,28 @@
       <form id="video-form">
 
         <label for="title">Titre de la vidéo *</label>
-        <input
-          id="title"
-          type="text"
-          required
-          maxlength="200"
+        <input id="title" type="text" required maxlength="200"
           placeholder="Titre de la vidéo"
-          style="width:100%;padding:12px;margin:8px 0 20px;"
-        >
+          style="width:100%;padding:12px;margin:8px 0 20px;">
 
         <label for="description">Description</label>
-        <textarea
-          id="description"
-          rows="4"
+        <textarea id="description" rows="4"
           placeholder="Description de la vidéo (facultatif)"
-          style="width:100%;padding:12px;margin:8px 0 20px;"
-        ></textarea>
+          style="width:100%;padding:12px;margin:8px 0 20px;"></textarea>
 
         <label for="image_url">Image d'aperçu Postimages *</label>
-        <input
-          id="image_url"
-          type="url"
-          required
+        <input id="image_url" type="url" required
           placeholder="https://i.postimg.cc/..."
-          style="width:100%;padding:12px;margin:8px 0 20px;"
-        >
+          style="width:100%;padding:12px;margin:8px 0 20px;">
 
         <label for="transfernow_url">Lien vidéo TransferNow *</label>
-        <input
-          id="transfernow_url"
-          type="url"
-          required
+        <input id="transfernow_url" type="url" required
           placeholder="https://..."
-          style="width:100%;padding:12px;margin:8px 0 20px;"
-        >
+          style="width:100%;padding:12px;margin:8px 0 20px;">
 
-        <label for="expires_at">Date d'expiration du lien *</label>
-        <input
-          id="expires_at"
-          type="datetime-local"
-          style="width:100%;padding:12px;margin:8px 0 20px;"
-        >
+        <label for="expires_at">Date d'expiration du lien</label>
+        <input id="expires_at" type="datetime-local"
+          style="width:100%;padding:12px;margin:8px 0 20px;">
 
         <p style="margin-bottom:20px;font-size:14px;">
           Pour publier une vidéo, indique sa date d'expiration.
@@ -95,6 +73,20 @@
       </form>
 
       <p id="form-status" role="status" style="margin-top:20px;"></p>
+
+      <hr style="margin:40px 0;border-color:#26344a;">
+
+      <h2>Gérer mes vidéos</h2>
+      <p style="margin:15px 0;">
+        Consulte tes vidéos et supprime celles dont tu n'as plus besoin.
+      </p>
+
+      <button id="refresh-button" type="button">
+        Actualiser la liste
+      </button>
+
+      <p id="list-status" role="status" style="margin-top:15px;"></p>
+      <div id="videos-list"></div>
 
     </section>
   </main>
@@ -117,18 +109,16 @@
     const logout = document.getElementById("logout");
     const admin = document.getElementById("admin");
     const formStatus = document.getElementById("form-status");
+    const listStatus = document.getElementById("list-status");
+    const videosList = document.getElementById("videos-list");
 
     login.onclick = async () => {
       const { error } = await client.auth.signInWithOAuth({
         provider: "google",
-        options: {
-          redirectTo: window.location.href
-        }
+        options: { redirectTo: window.location.href }
       });
 
-      if (error) {
-        status.textContent = "Erreur : " + error.message;
-      }
+      if (error) status.textContent = "Erreur : " + error.message;
     };
 
     logout.onclick = async () => {
@@ -156,31 +146,26 @@
         await client.auth.getUser();
 
       if (userError || !user || user.app_metadata?.role !== "admin") {
-        status.textContent =
-          "Accès refusé : compte non administrateur.";
+        status.textContent = "Accès refusé : compte non administrateur.";
         logout.hidden = false;
         return;
       }
 
-      status.textContent =
-        "Administrateur connecté : " + user.email;
-
+      status.textContent = "Administrateur connecté : " + user.email;
       logout.hidden = false;
       admin.hidden = false;
+
+      await loadVideos();
     }
 
     async function saveVideo(publish) {
       formStatus.textContent = "";
 
       const title = document.getElementById("title").value.trim();
-      const description =
-        document.getElementById("description").value.trim();
-      const imageUrl =
-        document.getElementById("image_url").value.trim();
-      const transfernowUrl =
-        document.getElementById("transfernow_url").value.trim();
-      const expiryValue =
-        document.getElementById("expires_at").value;
+      const description = document.getElementById("description").value.trim();
+      const imageUrl = document.getElementById("image_url").value.trim();
+      const transfernowUrl = document.getElementById("transfernow_url").value.trim();
+      const expiryValue = document.getElementById("expires_at").value;
 
       if (!title || !imageUrl || !transfernowUrl) {
         formStatus.textContent =
@@ -199,8 +184,7 @@
       if (expiryValue) {
         const parsedDate = new Date(expiryValue);
 
-        if (Number.isNaN(parsedDate.getTime()) ||
-            parsedDate <= new Date()) {
+        if (Number.isNaN(parsedDate.getTime()) || parsedDate <= new Date()) {
           formStatus.textContent =
             "La date d'expiration doit être dans le futur.";
           return;
@@ -210,7 +194,7 @@
       }
 
       const video = {
-        title: title,
+        title,
         description: description || null,
         image_url: imageUrl,
         transfernow_url: transfernowUrl,
@@ -226,19 +210,15 @@
       formStatus.textContent = "Enregistrement en cours...";
 
       try {
-        const { error } = await client
-          .from("videos")
-          .insert([video]);
-
-        if (error) {
-          throw error;
-        }
+        const { error } = await client.from("videos").insert([video]);
+        if (error) throw error;
 
         formStatus.textContent = publish
           ? "Vidéo publiée avec succès !"
           : "Brouillon enregistré avec succès !";
 
         document.getElementById("video-form").reset();
+        await loadVideos();
 
       } catch (error) {
         formStatus.textContent =
@@ -249,16 +229,97 @@
       }
     }
 
-    document.getElementById("draft-button").onclick = () => {
-      saveVideo(false);
-    };
+    async function loadVideos() {
+      listStatus.textContent = "Chargement des vidéos...";
+      videosList.replaceChildren();
 
-    document.getElementById("publish-button").onclick = () => {
-      saveVideo(true);
-    };
+      try {
+        const { data, error } = await client
+          .from("videos")
+          .select("id, title, description, is_published, expires_at, created_at")
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+          listStatus.textContent = "Aucune vidéo pour le moment.";
+          return;
+        }
+
+        listStatus.textContent = data.length + " vidéo(s) trouvée(s).";
+
+        data.forEach(video => {
+          const card = document.createElement("div");
+          card.style.cssText =
+            "background:#101a2b;border:1px solid #26344a;border-radius:10px;padding:18px;margin:18px 0;";
+
+          const title = document.createElement("h3");
+          title.textContent = video.title;
+
+          const state = document.createElement("p");
+          state.textContent = video.is_published
+            ? "Statut : Publiée"
+            : "Statut : Brouillon";
+
+          const expiry = document.createElement("p");
+          expiry.textContent = video.expires_at
+            ? "Expiration : " + new Date(video.expires_at).toLocaleString("fr-FR")
+            : "Expiration : non définie";
+
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.textContent = "Supprimer cette vidéo";
+          deleteButton.style.cssText =
+            "background:#b42332;color:white;padding:10px 15px;border:0;border-radius:6px;cursor:pointer;margin-top:10px;";
+
+          deleteButton.onclick = () => deleteVideo(video.id, video.title, deleteButton);
+
+          card.append(title, state, expiry, deleteButton);
+          videosList.appendChild(card);
+        });
+
+      } catch (error) {
+        listStatus.textContent =
+          "Impossible de charger les vidéos : " + error.message;
+      }
+    }
+
+    async function deleteVideo(id, title, button) {
+      const confirmed = window.confirm(
+        'Veux-tu vraiment supprimer "' + title + '" ? Cette action est définitive.'
+      );
+
+      if (!confirmed) return;
+
+      button.disabled = true;
+      button.textContent = "Suppression en cours...";
+
+      try {
+        const { error } = await client
+          .from("videos")
+          .delete()
+          .eq("id", id);
+
+        if (error) throw error;
+
+        listStatus.textContent = "Vidéo supprimée.";
+        await loadVideos();
+
+      } catch (error) {
+        listStatus.textContent =
+          "Erreur lors de la suppression : " + error.message;
+        button.disabled = false;
+        button.textContent = "Supprimer cette vidéo";
+      }
+    }
+
+    document.getElementById("draft-button").onclick = () => saveVideo(false);
+    document.getElementById("publish-button").onclick = () => saveVideo(true);
+    document.getElementById("refresh-button").onclick = loadVideos;
 
     checkAdmin();
   </script>
 
 </body>
 </html>
+```
