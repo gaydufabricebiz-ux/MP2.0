@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#080d18">
   <title>MP2.0 - Vidéos IA</title>
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
 <body>
@@ -40,9 +41,7 @@
       <h2>Notre catalogue</h2>
 
       <div id="videos-container">
-        <p class="loading">
-          Votre catalogue vidéo arrive bientôt.
-        </p>
+        <p class="loading">Chargement des vidéos...</p>
       </div>
     </section>
 
@@ -59,5 +58,77 @@
     <p>© MP2.0 - Tous droits réservés</p>
   </footer>
 
+  <script>
+    const SUPABASE_URL = "https://hwdarxswjrcbfvvfduij.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_F1hfkY38zLVhAn7DFbGiBQ_yG4madob";
+
+    const client = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    const container = document.getElementById("videos-container");
+
+    async function loadVideos() {
+      container.innerHTML = "";
+
+      try {
+        const { data: videos, error } = await client
+          .from("videos")
+          .select("id, title, description, image_url, transfernow_url, expires_at")
+          .eq("is_published", true)
+          .gt("expires_at", new Date().toISOString())
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        if (!videos || videos.length === 0) {
+          container.textContent = "Aucune vidéo disponible pour le moment.";
+          return;
+        }
+
+        videos.forEach(video => {
+          const card = document.createElement("article");
+          card.className = "video-card";
+
+          const image = document.createElement("img");
+          image.src = video.image_url;
+          image.alt = video.title;
+          image.loading = "lazy";
+          image.style.cssText =
+            "width:100%;display:block;object-fit:cover;";
+
+          const content = document.createElement("div");
+          content.style.padding = "15px";
+
+          const title = document.createElement("h3");
+          title.textContent = video.title;
+
+          const description = document.createElement("p");
+          description.textContent = video.description || "";
+
+          const play = document.createElement("a");
+          play.className = "btn-primary";
+          play.textContent = "PLAY";
+          play.href = video.transfernow_url;
+          play.target = "_blank";
+          play.rel = "noopener noreferrer";
+
+          content.append(title, description, play);
+          card.append(image, content);
+          container.appendChild(card);
+        });
+
+      } catch (error) {
+        console.error("Erreur de chargement :", error);
+        container.textContent =
+          "Impossible de charger les vidéos. Réessaie plus tard.";
+      }
+    }
+
+    loadVideos();
+  </script>
+
 </body>
 </html>
+```
