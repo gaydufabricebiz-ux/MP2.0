@@ -4,25 +4,104 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d18">
   <title>Administration - MP2.0</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
+
 <body>
-  <h1>Administration MP2.0</h1>
 
-  <p id="status">Vérification de la connexion...</p>
+  <header class="navbar">
+    <a href="index.html" class="logo">MP<span>2.0</span></a>
+    <a href="index.html">Retour au catalogue</a>
+  </header>
 
-  <button id="login" hidden>Se connecter avec Google</button>
-  <button id="logout" hidden>Se déconnecter</button>
+  <main style="width:100%;max-width:850px;margin:40px auto;padding:20px;">
 
-  <section id="admin" hidden>
-    <h2>Bienvenue dans ton espace administrateur</h2>
-    <p>Connexion administrateur confirmée.</p>
-    <p>Le formulaire d'ajout de films sera installé à l'étape suivante.</p>
-  </section>
+    <h1>Administration MP2.0</h1>
 
-  <p><a href="index.html">Retour au catalogue</a></p>
+    <p id="status">Vérification de la connexion...</p>
+
+    <button id="login" hidden>Se connecter avec Google</button>
+    <button id="logout" hidden>Se déconnecter</button>
+
+    <section id="admin" hidden style="margin-top:30px;">
+
+      <h2>Ajouter une vidéo</h2>
+
+      <p style="margin:15px 0 25px;">
+        Ajoute une vidéo à ton catalogue ou enregistre-la comme brouillon.
+      </p>
+
+      <form id="video-form">
+
+        <label for="title">Titre de la vidéo *</label>
+        <input
+          id="title"
+          type="text"
+          required
+          maxlength="200"
+          placeholder="Titre de la vidéo"
+          style="width:100%;padding:12px;margin:8px 0 20px;"
+        >
+
+        <label for="description">Description</label>
+        <textarea
+          id="description"
+          rows="4"
+          placeholder="Description de la vidéo (facultatif)"
+          style="width:100%;padding:12px;margin:8px 0 20px;"
+        ></textarea>
+
+        <label for="image_url">Image d'aperçu Postimages *</label>
+        <input
+          id="image_url"
+          type="url"
+          required
+          placeholder="https://i.postimg.cc/..."
+          style="width:100%;padding:12px;margin:8px 0 20px;"
+        >
+
+        <label for="transfernow_url">Lien vidéo TransferNow *</label>
+        <input
+          id="transfernow_url"
+          type="url"
+          required
+          placeholder="https://..."
+          style="width:100%;padding:12px;margin:8px 0 20px;"
+        >
+
+        <label for="expires_at">Date d'expiration du lien *</label>
+        <input
+          id="expires_at"
+          type="datetime-local"
+          style="width:100%;padding:12px;margin:8px 0 20px;"
+        >
+
+        <p style="margin-bottom:20px;font-size:14px;">
+          Pour publier une vidéo, indique sa date d'expiration.
+          Pour un brouillon, cette date est facultative.
+        </p>
+
+        <button id="draft-button" type="button">
+          Enregistrer comme brouillon
+        </button>
+
+        <button id="publish-button" type="button">
+          Publier la vidéo
+        </button>
+
+      </form>
+
+      <p id="form-status" role="status" style="margin-top:20px;"></p>
+
+    </section>
+  </main>
+
+  <footer>
+    <p>© MP2.0 - Administration</p>
+  </footer>
 
   <script>
     const SUPABASE_URL = "https://hwdarxswjrcbfvvfduij.supabase.co";
@@ -37,6 +116,7 @@
     const login = document.getElementById("login");
     const logout = document.getElementById("logout");
     const admin = document.getElementById("admin");
+    const formStatus = document.getElementById("form-status");
 
     login.onclick = async () => {
       const { error } = await client.auth.signInWithOAuth({
@@ -46,7 +126,9 @@
         }
       });
 
-      if (error) status.textContent = "Erreur : " + error.message;
+      if (error) {
+        status.textContent = "Erreur : " + error.message;
+      }
     };
 
     logout.onclick = async () => {
@@ -64,7 +146,8 @@
         await client.auth.getSession();
 
       if (error || !session) {
-        status.textContent = "Connecte-toi avec ton compte Google administrateur.";
+        status.textContent =
+          "Connecte-toi avec ton compte Google administrateur.";
         login.hidden = false;
         return;
       }
@@ -73,17 +156,109 @@
         await client.auth.getUser();
 
       if (userError || !user || user.app_metadata?.role !== "admin") {
-        status.textContent = "Accès refusé : compte non administrateur.";
+        status.textContent =
+          "Accès refusé : compte non administrateur.";
         logout.hidden = false;
         return;
       }
 
-      status.textContent = "Administrateur connecté : " + user.email;
+      status.textContent =
+        "Administrateur connecté : " + user.email;
+
       logout.hidden = false;
       admin.hidden = false;
     }
 
+    async function saveVideo(publish) {
+      formStatus.textContent = "";
+
+      const title = document.getElementById("title").value.trim();
+      const description =
+        document.getElementById("description").value.trim();
+      const imageUrl =
+        document.getElementById("image_url").value.trim();
+      const transfernowUrl =
+        document.getElementById("transfernow_url").value.trim();
+      const expiryValue =
+        document.getElementById("expires_at").value;
+
+      if (!title || !imageUrl || !transfernowUrl) {
+        formStatus.textContent =
+          "Le titre, l'image et le lien TransferNow sont obligatoires.";
+        return;
+      }
+
+      if (publish && !expiryValue) {
+        formStatus.textContent =
+          "Indique la date d'expiration avant de publier.";
+        return;
+      }
+
+      let expiryDate = null;
+
+      if (expiryValue) {
+        const parsedDate = new Date(expiryValue);
+
+        if (Number.isNaN(parsedDate.getTime()) ||
+            parsedDate <= new Date()) {
+          formStatus.textContent =
+            "La date d'expiration doit être dans le futur.";
+          return;
+        }
+
+        expiryDate = parsedDate.toISOString();
+      }
+
+      const video = {
+        title: title,
+        description: description || null,
+        image_url: imageUrl,
+        transfernow_url: transfernowUrl,
+        expires_at: expiryDate,
+        is_published: publish
+      };
+
+      const draftButton = document.getElementById("draft-button");
+      const publishButton = document.getElementById("publish-button");
+
+      draftButton.disabled = true;
+      publishButton.disabled = true;
+      formStatus.textContent = "Enregistrement en cours...";
+
+      try {
+        const { error } = await client
+          .from("videos")
+          .insert([video]);
+
+        if (error) {
+          throw error;
+        }
+
+        formStatus.textContent = publish
+          ? "Vidéo publiée avec succès !"
+          : "Brouillon enregistré avec succès !";
+
+        document.getElementById("video-form").reset();
+
+      } catch (error) {
+        formStatus.textContent =
+          "Erreur lors de l'enregistrement : " + error.message;
+      } finally {
+        draftButton.disabled = false;
+        publishButton.disabled = false;
+      }
+    }
+
+    document.getElementById("draft-button").onclick = () => {
+      saveVideo(false);
+    };
+
+    document.getElementById("publish-button").onclick = () => {
+      saveVideo(true);
+    };
+
     checkAdmin();
   </script>
+
 </body>
 </html>
