@@ -8,6 +8,148 @@
   <title>MP2.0 - Vidéos IA</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    /* Catalogue : vidéos plus petites */
+    #videos-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 20px;
+      width: 100%;
+    }
+
+    .video-card {
+      min-width: 0;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    .video-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+    }
+
+    .video-card h3 {
+      margin-top: 0;
+    }
+
+    .video-card .btn-primary {
+      display: inline-block;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    /* Fenêtre pop-up */
+    #video-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(0, 0, 0, 0.92);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #video-modal.active {
+      display: flex;
+    }
+
+    .video-modal-box {
+      width: min(850px, 95vw);
+      height: min(600px, 85vh);
+      background: #080d18;
+      border: 1px solid #263957;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.25s, height 0.25s;
+    }
+
+    .video-modal-box.expanded {
+      width: 98vw;
+      height: 94vh;
+    }
+
+    .video-modal-header {
+      min-height: 55px;
+      padding: 10px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #101b30;
+      color: white;
+    }
+
+    #modal-title {
+      font-weight: bold;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .video-modal-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .video-modal-actions button {
+      background: #1d3558;
+      color: white;
+      border: 1px solid #41618e;
+      border-radius: 6px;
+      padding: 8px 11px;
+      cursor: pointer;
+    }
+
+    .video-modal-actions button:hover {
+      background: #28518a;
+    }
+
+    #video-frame {
+      width: 100%;
+      flex: 1;
+      border: 0;
+      background: black;
+    }
+
+    .modal-fallback {
+      color: white;
+      text-align: center;
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    .modal-fallback a {
+      color: #69aaff;
+    }
+
+    @media (max-width: 600px) {
+      #videos-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .video-modal-box {
+        width: 98vw;
+        height: 85vh;
+      }
+
+      .video-modal-header {
+        flex-wrap: wrap;
+      }
+
+      .video-modal-actions button {
+        padding: 7px;
+        font-size: 11px;
+      }
+    }
+  </style>
 </head>
 
 <body>
@@ -58,6 +200,47 @@
     <p>© MP2.0 - Tous droits réservés</p>
   </footer>
 
+  <!-- Fenêtre vidéo -->
+  <div id="video-modal" aria-hidden="true">
+    <div class="video-modal-box" id="video-modal-box">
+
+      <div class="video-modal-header">
+        <span id="modal-title">Lecture vidéo</span>
+
+        <div class="video-modal-actions">
+          <button type="button" id="expand-btn">
+            AGRANDIR
+          </button>
+
+          <button type="button" id="fullscreen-btn">
+            PLEIN ÉCRAN
+          </button>
+
+          <button type="button" id="close-btn">
+            FERMER ✕
+          </button>
+        </div>
+      </div>
+
+      <iframe
+        id="video-frame"
+        src="about:blank"
+        title="Vidéo MP2.0"
+        allow="autoplay; fullscreen; picture-in-picture"
+        allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin">
+      </iframe>
+
+      <div class="modal-fallback">
+        Si TransferNow ne s'affiche pas dans cette fenêtre,
+        <a id="external-link" href="#" target="_blank" rel="noopener noreferrer">
+          ouvre la vidéo sur TransferNow.
+        </a>
+      </div>
+
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = "https://hwdarxswjrcbfvvfduij.supabase.co";
     const SUPABASE_KEY = "sb_publishable_F1hfkY38zLVhAn7DFbGiBQ_yG4madob";
@@ -68,6 +251,76 @@
     );
 
     const container = document.getElementById("videos-container");
+
+    const modal = document.getElementById("video-modal");
+    const modalBox = document.getElementById("video-modal-box");
+    const modalTitle = document.getElementById("modal-title");
+    const videoFrame = document.getElementById("video-frame");
+    const externalLink = document.getElementById("external-link");
+
+    function openVideo(url, title) {
+      if (!url) return;
+
+      modalTitle.textContent = title;
+      externalLink.href = url;
+
+      videoFrame.src = url;
+
+      modal.classList.add("active");
+      modal.setAttribute("aria-hidden", "false");
+
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeVideo() {
+      modal.classList.remove("active");
+      modal.setAttribute("aria-hidden", "true");
+
+      videoFrame.src = "about:blank";
+
+      modalBox.classList.remove("expanded");
+
+      document.body.style.overflow = "";
+    }
+
+    // Fermer la fenêtre
+    document.getElementById("close-btn").addEventListener("click", closeVideo);
+
+    // Agrandir ou réduire la fenêtre
+    document.getElementById("expand-btn").addEventListener("click", function() {
+      modalBox.classList.toggle("expanded");
+
+      this.textContent = modalBox.classList.contains("expanded")
+        ? "RÉDUIRE"
+        : "AGRANDIR";
+    });
+
+    // Plein écran
+    document.getElementById("fullscreen-btn").addEventListener("click", async function() {
+      try {
+        if (!document.fullscreenElement) {
+          await modalBox.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (error) {
+        console.error("Plein écran indisponible :", error);
+      }
+    });
+
+    // Fermer en cliquant sur le fond
+    modal.addEventListener("click", function(event) {
+      if (event.target === modal) {
+        closeVideo();
+      }
+    });
+
+    // Fermer avec Échap
+    document.addEventListener("keydown", function(event) {
+      if (event.key === "Escape" && modal.classList.contains("active")) {
+        closeVideo();
+      }
+    });
 
     async function loadVideos() {
       container.innerHTML = "";
@@ -92,14 +345,12 @@
           card.className = "video-card";
 
           const image = document.createElement("img");
-          image.src = video.image_url;
+          image.src = video.image_url || "";
           image.alt = video.title;
           image.loading = "lazy";
-          image.style.cssText =
-            "width:100%;display:block;object-fit:cover;";
 
           const content = document.createElement("div");
-          content.style.padding = "15px";
+          content.style.padding = "12px";
 
           const title = document.createElement("h3");
           title.textContent = video.title;
@@ -107,12 +358,13 @@
           const description = document.createElement("p");
           description.textContent = video.description || "";
 
-          const play = document.createElement("a");
+          const play = document.createElement("button");
           play.className = "btn-primary";
-          play.textContent = "PLAY";
-          play.href = video.transfernow_url;
-          play.target = "_blank";
-          play.rel = "noopener noreferrer";
+          play.type = "button";
+          play.textContent = "▶ PLAY";
+          play.addEventListener("click", function() {
+            openVideo(video.transfernow_url, video.title);
+          });
 
           content.append(title, description, play);
           card.append(image, content);
@@ -131,4 +383,3 @@
 
 </body>
 </html>
-```
