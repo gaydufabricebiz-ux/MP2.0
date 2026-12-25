@@ -11,7 +11,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
-    /* CATALOGUE : 4 VIDÉOS PAR LIGNE */
     #videos-container {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -54,7 +53,6 @@
       border: 0;
     }
 
-    /* COMPTEUR VISITEURS */
     .visitor-stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -82,7 +80,7 @@
       font-size: 13px;
     }
 
-    /* FENÊTRE VIDÉO */
+    /* POP-UP */
     #video-modal {
       display: none;
       position: fixed;
@@ -151,22 +149,62 @@
       background: #28518a;
     }
 
-    #video-frame {
-      width: 100%;
+    /* APERÇU ET BOUTON PLAY */
+    .video-preview {
       flex: 1;
-      border: 0;
-      background: black;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #000;
     }
 
-    .modal-fallback {
+    .video-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      position: absolute;
+      inset: 0;
+    }
+
+    .preview-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, .30);
+    }
+
+    #modal-play-btn {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 3px solid white;
+      background: #1687ee;
+      color: white;
+      font-size: 35px;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(0, 0, 0, .6);
+      transition: transform .2s, background .2s;
+    }
+
+    #modal-play-btn:hover {
+      transform: scale(1.12);
+      background: #0867c4;
+    }
+
+    .preview-message {
+      position: absolute;
+      bottom: 18px;
+      left: 10px;
+      right: 10px;
       color: white;
       text-align: center;
-      padding: 12px;
       font-size: 13px;
-    }
-
-    .modal-fallback a {
-      color: #69aaff;
+      text-shadow: 0 2px 5px black;
     }
 
     @media (max-width: 900px) {
@@ -206,6 +244,12 @@
         padding: 7px;
         font-size: 11px;
       }
+
+      #modal-play-btn {
+        width: 75px;
+        height: 75px;
+        font-size: 27px;
+      }
     }
 
     @media (max-width: 380px) {
@@ -220,7 +264,6 @@
 
   <header class="navbar">
     <a href="#" class="logo">MP<span>2.0</span></a>
-
     <nav>
       <a href="#accueil">Accueil</a>
       <a href="#catalogue">Vidéos IA</a>
@@ -229,7 +272,6 @@
   </header>
 
   <main>
-
     <section class="hero" id="accueil">
       <div class="hero-content">
         <p class="surtitle">BIENVENUE SUR MP2.0</p>
@@ -238,7 +280,6 @@
           Découvrez des créations vidéo et des animations
           générées grâce à l'intelligence artificielle.
         </p>
-
         <a href="#catalogue" class="btn-primary">
           Découvrir les vidéos
         </a>
@@ -246,33 +287,26 @@
     </section>
 
     <section class="catalogue" id="catalogue">
-
       <h2>Notre catalogue</h2>
 
-      <!-- COMPTEUR VISITEURS -->
       <div class="visitor-stats">
-
         <div class="visitor-stat">
           <strong id="visitors-today">—</strong>
           <span>Visiteurs aujourd'hui</span>
         </div>
-
         <div class="visitor-stat">
           <strong id="visitors-week">—</strong>
           <span>Visiteurs sur 7 jours</span>
         </div>
-
         <div class="visitor-stat">
           <strong id="visitors-total">—</strong>
           <span>Visiteurs cette année</span>
         </div>
-
       </div>
 
       <div id="videos-container">
         <p class="loading">Chargement des vidéos...</p>
       </div>
-
     </section>
 
     <section class="about" id="apropos">
@@ -282,62 +316,41 @@
         et animations créées avec l'intelligence artificielle.
       </p>
     </section>
-
   </main>
 
   <footer>
     <p>© MP2.0 - Tous droits réservés</p>
   </footer>
 
-  <!-- FENÊTRE POP-UP VIDÉO -->
+  <!-- POP-UP VIDÉO -->
   <div id="video-modal" aria-hidden="true">
-
     <div class="video-modal-box" id="video-modal-box">
 
       <div class="video-modal-header">
-
         <span id="modal-title">Lecture vidéo</span>
 
         <div class="video-modal-actions">
-
-          <button type="button" id="expand-btn">
-            AGRANDIR
-          </button>
-
-          <button type="button" id="fullscreen-btn">
-            PLEIN ÉCRAN
-          </button>
-
-          <button type="button" id="close-btn">
-            FERMER ✕
-          </button>
-
+          <button type="button" id="expand-btn">AGRANDIR</button>
+          <button type="button" id="fullscreen-btn">PLEIN ÉCRAN</button>
+          <button type="button" id="close-btn">FERMER ✕</button>
         </div>
-
       </div>
 
-      <iframe
-        id="video-frame"
-        src="about:blank"
-        title="Vidéo MP2.0"
-        allow="autoplay; fullscreen; picture-in-picture"
-        allowfullscreen
-        referrerpolicy="strict-origin-when-cross-origin">
-      </iframe>
+      <div class="video-preview">
+        <img id="modal-image" src="" alt="Aperçu de la vidéo">
 
-      <div class="modal-fallback">
-        Si TransferNow ne s'affiche pas,
-        <a
-          id="external-link"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer">
-          ouvre la vidéo sur TransferNow.
-        </a>
+        <div class="preview-overlay">
+          <button type="button" id="modal-play-btn" aria-label="Lire la vidéo">
+            ▶
+          </button>
+        </div>
+
+        <div class="preview-message">
+          Cliquez sur PLAY pour ouvrir votre vidéo sur TransferNow.
+        </div>
       </div>
 
     </div>
-
   </div>
 
   <script>
@@ -355,16 +368,12 @@
     const container =
       document.getElementById("videos-container");
 
-
-    /* IDENTIFIANT ANONYME DU VISITEUR */
+    /* IDENTIFIANT VISITEUR */
 
     function getVisitorId() {
-
-      let visitorId =
-        localStorage.getItem("mp20_visitor_id");
+      let visitorId = localStorage.getItem("mp20_visitor_id");
 
       if (!visitorId) {
-
         if (window.crypto && crypto.randomUUID) {
           visitorId = crypto.randomUUID();
         } else {
@@ -379,363 +388,230 @@
             );
         }
 
-        localStorage.setItem(
-          "mp20_visitor_id",
-          visitorId
-        );
+        localStorage.setItem("mp20_visitor_id", visitorId);
       }
 
       return visitorId;
     }
 
-
-    /* ENREGISTRER UNE VISITE PAR JOUR */
+    /* COMPTEUR VISITEURS */
 
     async function registerVisitor() {
-
       try {
-
         const visitorId = getVisitorId();
 
         const { error } = await client.rpc(
           "register_site_visit",
-          {
-            p_visitor_id: visitorId
-          }
+          { p_visitor_id: visitorId }
         );
 
         if (error) throw error;
 
         await loadVisitorStats();
-
       } catch (error) {
-
-        console.error(
-          "Erreur compteur visiteurs :",
-          error
-        );
-
+        console.error("Erreur compteur visiteurs :", error);
       }
     }
 
-
-    /* CHARGER LES STATISTIQUES */
-
     async function loadVisitorStats() {
-
       const { data, error } = await client.rpc(
         "get_site_visitor_stats"
       );
 
       if (error) {
-
-        console.error(
-          "Erreur statistiques :",
-          error
-        );
-
+        console.error("Erreur statistiques :", error);
         return;
       }
 
       const stats = data && data[0];
-
       if (!stats) return;
 
-      document.getElementById(
-        "visitors-today"
-      ).textContent =
+      document.getElementById("visitors-today").textContent =
         Number(stats.today).toLocaleString("fr-FR");
 
-      document.getElementById(
-        "visitors-week"
-      ).textContent =
+      document.getElementById("visitors-week").textContent =
         Number(stats.last_7_days).toLocaleString("fr-FR");
 
-      document.getElementById(
-        "visitors-total"
-      ).textContent =
+      document.getElementById("visitors-total").textContent =
         Number(stats.total).toLocaleString("fr-FR");
-
     }
 
+    /* POP-UP */
 
-    /* FENÊTRE VIDÉO */
+    const modal = document.getElementById("video-modal");
+    const modalBox = document.getElementById("video-modal-box");
+    const modalTitle = document.getElementById("modal-title");
+    const modalImage = document.getElementById("modal-image");
+    const modalPlayBtn = document.getElementById("modal-play-btn");
 
-    const modal =
-      document.getElementById("video-modal");
+    let currentVideoUrl = "";
 
-    const modalBox =
-      document.getElementById("video-modal-box");
+    function openVideo(url, title, imageUrl) {
+      if (!url) {
+        alert("Le lien de cette vidéo n'est pas disponible.");
+        return;
+      }
 
-    const modalTitle =
-      document.getElementById("modal-title");
-
-    const videoFrame =
-      document.getElementById("video-frame");
-
-    const externalLink =
-      document.getElementById("external-link");
-
-
-    function openVideo(url, title) {
-
-      if (!url) return;
-
+      currentVideoUrl = url;
       modalTitle.textContent = title;
-      externalLink.href = url;
-
-      videoFrame.src = url;
+      modalImage.src = imageUrl || "";
+      modalImage.alt = "Aperçu de " + title;
 
       modal.classList.add("active");
-
-      modal.setAttribute(
-        "aria-hidden",
-        "false"
-      );
-
+      modal.setAttribute("aria-hidden", "false");
       document.body.style.overflow = "hidden";
-
     }
 
+    /* OUVRIR TRANSFERNOW AU CLIC SUR PLAY */
+
+    modalPlayBtn.addEventListener("click", function() {
+      if (!currentVideoUrl) return;
+
+      window.open(
+        currentVideoUrl,
+        "_blank",
+        "noopener,noreferrer"
+      );
+    });
 
     function closeVideo() {
-
       modal.classList.remove("active");
-
-      modal.setAttribute(
-        "aria-hidden",
-        "true"
-      );
-
-      videoFrame.src = "about:blank";
-
+      modal.setAttribute("aria-hidden", "true");
+      modalImage.src = "";
+      currentVideoUrl = "";
       modalBox.classList.remove("expanded");
 
-      document.getElementById(
-        "expand-btn"
-      ).textContent = "AGRANDIR";
+      document.getElementById("expand-btn").textContent =
+        "AGRANDIR";
 
       document.body.style.overflow = "";
 
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
-
     }
 
-
-    document.getElementById(
-      "close-btn"
-    ).addEventListener(
+    document.getElementById("close-btn").addEventListener(
       "click",
       closeVideo
     );
 
+    /* AGRANDIR */
 
-    /* AGRANDIR / RÉDUIRE */
-
-    document.getElementById(
-      "expand-btn"
-    ).addEventListener(
+    document.getElementById("expand-btn").addEventListener(
       "click",
       function() {
-
         modalBox.classList.toggle("expanded");
 
         this.textContent =
           modalBox.classList.contains("expanded")
             ? "RÉDUIRE"
             : "AGRANDIR";
-
       }
     );
-
 
     /* PLEIN ÉCRAN */
 
-    document.getElementById(
-      "fullscreen-btn"
-    ).addEventListener(
+    document.getElementById("fullscreen-btn").addEventListener(
       "click",
       async function() {
-
         try {
-
           if (!document.fullscreenElement) {
-
             await modalBox.requestFullscreen();
-
           } else {
-
             await document.exitFullscreen();
-
           }
-
         } catch (error) {
-
-          console.error(
-            "Plein écran indisponible :",
-            error
-          );
-
+          console.error("Plein écran indisponible :", error);
         }
-
       }
     );
 
+    /* FERMETURE DU POP-UP */
 
-    /* FERMER EN CLIQUANT SUR LE FOND */
+    modal.addEventListener("click", function(event) {
+      if (event.target === modal) closeVideo();
+    });
 
-    modal.addEventListener(
-      "click",
-      function(event) {
-
-        if (event.target === modal) {
-          closeVideo();
-        }
-
+    document.addEventListener("keydown", function(event) {
+      if (
+        event.key === "Escape" &&
+        modal.classList.contains("active")
+      ) {
+        closeVideo();
       }
-    );
+    });
 
-
-    /* FERMER AVEC ÉCHAP */
-
-    document.addEventListener(
-      "keydown",
-      function(event) {
-
-        if (
-          event.key === "Escape" &&
-          modal.classList.contains("active")
-        ) {
-          closeVideo();
-        }
-
-      }
-    );
-
-
-    /* CHARGEMENT DES VIDÉOS */
+    /* CHARGEMENT DU CATALOGUE */
 
     async function loadVideos() {
-
       container.innerHTML = "";
 
       try {
-
         const { data: videos, error } = await client
           .from("videos")
           .select(
             "id, title, description, image_url, transfernow_url, expires_at"
           )
           .eq("is_published", true)
-          .gt(
-            "expires_at",
-            new Date().toISOString()
-          )
-          .order(
-            "created_at",
-            { ascending: false }
-          );
+          .gt("expires_at", new Date().toISOString())
+          .order("created_at", { ascending: false });
 
         if (error) throw error;
 
         if (!videos || videos.length === 0) {
-
           container.textContent =
             "Aucune vidéo disponible pour le moment.";
-
           return;
         }
 
         videos.forEach(video => {
-
-          const card =
-            document.createElement("article");
-
+          const card = document.createElement("article");
           card.className = "video-card";
 
-
-          const image =
-            document.createElement("img");
-
+          const image = document.createElement("img");
           image.src = video.image_url || "";
           image.alt = video.title;
           image.loading = "lazy";
 
-
-          const content =
-            document.createElement("div");
-
+          const content = document.createElement("div");
           content.className = "video-card-content";
 
-
-          const title =
-            document.createElement("h3");
-
+          const title = document.createElement("h3");
           title.textContent = video.title;
 
+          const description = document.createElement("p");
+          description.textContent = video.description || "";
 
-          const description =
-            document.createElement("p");
-
-          description.textContent =
-            video.description || "";
-
-
-          const play =
-            document.createElement("button");
-
+          const play = document.createElement("button");
           play.className = "btn-primary";
           play.type = "button";
           play.textContent = "▶ PLAY";
 
-          play.addEventListener(
-            "click",
-            function() {
-              openVideo(
-                video.transfernow_url,
-                video.title
-              );
-            }
-          );
+          play.addEventListener("click", function() {
+            openVideo(
+              video.transfernow_url,
+              video.title,
+              video.image_url
+            );
+          });
 
-
-          content.append(
-            title,
-            description,
-            play
-          );
-
-          card.append(
-            image,
-            content
-          );
-
+          content.append(title, description, play);
+          card.append(image, content);
           container.appendChild(card);
-
         });
 
       } catch (error) {
-
-        console.error(
-          "Erreur de chargement :",
-          error
-        );
-
+        console.error("Erreur de chargement :", error);
         container.textContent =
           "Impossible de charger les vidéos. Réessaie plus tard.";
-
       }
-
     }
-
 
     /* DÉMARRAGE */
 
     registerVisitor();
     loadVideos();
-
   </script>
 
 </body>
